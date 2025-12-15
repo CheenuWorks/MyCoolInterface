@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Door Lock System</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1><i class="fas fa-door-closed"></i> Smart Door Lock System</h1>
+            <div class="connection-status">
+                <span id="serverStatus" class="status offline">Server: Offline</span>
+                <span id="arduinoStatus" class="status offline">Arduino: Offline</span>
+                <span id="sensorStatus" class="status offline">Sensor: Offline</span>
+            </div>
+        </header>
+
+        <!-- Main Dashboard -->
+        <div class="dashboard">
+            <!-- Door Status Card -->
+            <div class="card status-card">
+                <h2><i class="fas fa-door-open"></i> Door Status</h2>
+                <div class="status-display">
+                    <div class="status-indicator" id="doorStatusIndicator"></div>
+                    <div class="status-text">
+                        <h3 id="doorStatusText">LOCKED</h3>
+                        <p id="lastUnlockedBy">Last unlocked by: <span>System</span></p>
+                        <p id="lastUnlockedTime">Time: <span>--:--:--</span></p>
+                    </div>
+                </div>
+                <div class="door-controls">
+                    <button onclick="manualUnlock()" class="btn unlock-btn">
+                        <i class="fas fa-unlock"></i> Unlock Door
+                    </button>
+                    <button onclick="manualLock()" class="btn lock-btn">
+                        <i class="fas fa-lock"></i> Lock Door
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="card stats-card">
+                <h2><i class="fas fa-chart-bar"></i> Quick Stats</h2>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <i class="fas fa-users"></i>
+                        <h3 id="totalUsers">0</h3>
+                        <p>Registered Users</p>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-history"></i>
+                        <h3 id="todayAccess">0</h3>
+                        <p>Today's Access</p>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-fingerprint"></i>
+                        <h3 id="fingerprintCount">0</h3>
+                        <p>Fingerprints</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Registration Section -->
+            <div class="card registration-card">
+                <h2><i class="fas fa-user-plus"></i> Register New User</h2>
+                <div class="registration-form">
+                    <div class="form-group">
+                        <label for="userName"><i class="fas fa-user"></i> Full Name:</label>
+                        <input type="text" id="userName" placeholder="Enter full name">
+                    </div>
+                    <div class="form-group">
+                        <label for="fingerprintId"><i class="fas fa-fingerprint"></i> Fingerprint ID:</label>
+                        <input type="number" id="fingerprintId" min="1" max="127" placeholder="1-127">
+                    </div>
+                    <div class="form-actions">
+                        <button onclick="startEnrollment()" class="btn primary-btn">
+                            <i class="fas fa-fingerprint"></i> Start Enrollment
+                        </button>
+                        <button onclick="cancelEnrollment()" class="btn secondary-btn">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                    </div>
+                </div>
+                <div id="enrollmentStatus" class="enrollment-status">
+                    <p>Ready to register new users</p>
+                </div>
+            </div>
+
+            <!-- Servo Test Section -->
+            <div class="card servo-card">
+                <h2><i class="fas fa-cogs"></i> Servo Control</h2>
+                <p>Test servo motor manually:</p>
+                <div class="servo-controls">
+                    <div class="angle-control">
+                        <button onclick="testServo(0)" class="btn servo-btn">0° (Locked)</button>
+                        <button onclick="testServo(90)" class="btn servo-btn">90° (Unlocked)</button>
+                        <button onclick="testServo(180)" class="btn servo-btn">180°</button>
+                    </div>
+                    <div class="angle-slider">
+                        <label>Custom Angle: <span id="angleValue">90</span>°</label>
+                        <input type="range" id="angleSlider" min="0" max="180" value="90" 
+                               oninput="updateAngleValue(this.value)">
+                        <button onclick="testServo(currentAngle)" class="btn primary-btn">
+                            Move to <span id="angleDisplay">90</span>°
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Access Logs -->
+            <div class="card logs-card">
+                <h2><i class="fas fa-history"></i> Recent Access Logs</h2>
+                <div class="table-container">
+                    <table id="logsTable">
+                        <thead>
+                            <tr>
+                                <th><i class="fas fa-clock"></i> Time</th>
+                                <th><i class="fas fa-user"></i> User</th>
+                                <th><i class="fas fa-method"></i> Method</th>
+                                <th><i class="fas fa-status"></i> Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsBody">
+                            <!-- Logs will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+                <button onclick="loadLogs()" class="btn refresh-btn">
+                    <i class="fas fa-sync-alt"></i> Refresh Logs
+                </button>
+            </div>
+
+            <!-- Registered Users -->
+            <div class="card users-card">
+                <h2><i class="fas fa-users"></i> Registered Users</h2>
+                <div class="users-controls">
+                    <button onclick="loadUsers()" class="btn refresh-btn">
+                        <i class="fas fa-sync-alt"></i> Refresh Users
+                    </button>
+                </div>
+                <div id="usersContainer" class="users-container">
+                    <!-- Users will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Smart Door Lock System v1.0 | Using Arduino, AS608 Fingerprint Sensor & SG90 Servo</p>
+            <p id="currentTime">--:--:--</p>
+        </footer>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
